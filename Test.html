@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SAOMA Food & Drink – Snacks, Drinks & More</title>
+  
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+
+  <style>
+    :root {
+      --primary: #ff5722;
+      --success: #4caf50;
+      --dark: #1a1a1a;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f9f9f9;
+      color: var(--dark);
+      line-height: 1.6;
+    }
+
+    header {
+      background: var(--primary);
+      color: white;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+    }
+
+    .navbar {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 1rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .logo img { 
+      height: 68px; 
+      width: 68px;
+    }
+
+    .opening-hours {
+      font-size: 0.95rem;
+      background: rgba(255,255,255,0.15);
+      padding: 6px 14px;
+      border-radius: 30px;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 1.5rem;
+      list-style: none;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      color: white;
+      text-decoration: none;
+      font-weight: 600;
+      transition: color 0.3s;
+    }
+
+    .nav-links a:hover {
+      color: #ffd700;
+    }
+
+    .btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      border-radius: 50px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .btn:hover { 
+      transform: translateY(-2px); 
+      box-shadow: 0 6px 15px rgba(255, 87, 34, 0.4);
+    }
+
+    /* ==================== FULL SCREEN BANNER ==================== */
+    .banner {
+      position: relative;
+      height: 100vh;
+      min-height: 650px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      color: white;
+      text-align: center;
+      padding: 0 1.5rem;
+      overflow: hidden;
+    }
+
+    .banner::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.7)),
+                  url('IMG/image.png') center/cover no-repeat;
+      z-index: -2;
+      animation: slowPanZoom 45s ease-in-out infinite alternate;
+    }
+
+    .banner::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 40% 30%, rgba(255, 140, 0, 0.35), transparent 70%);
+      z-index: -1;
+    }
+
+    .banner .particles {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background-image: 
+        radial-gradient(circle, rgba(255,255,255,0.25) 1px, transparent 1px),
+        radial-gradient(circle, rgba(255,200,100,0.18) 1px, transparent 1px);
+      background-size: 80px 80px, 150px 150px;
+      animation: gentleFloat 50s linear infinite;
+      opacity: 0.65;
+    }
+
+    .banner h1 {
+      font-size: 4.5rem;
+      font-weight: 800;
+      text-shadow: 0 8px 30px rgba(0,0,0,0.85);
+      margin-bottom: 1.2rem;
+      z-index: 2;
+      line-height: 1.05;
+    }
+
+    .banner p {
+      font-size: 1.5rem;
+      max-width: 720px;
+      text-shadow: 0 4px 20px rgba(0,0,0,0.8);
+      margin-bottom: 2.8rem;
+      z-index: 2;
+    }
+
+    .banner-btn {
+      background: var(--primary);
+      color: white;
+      padding: 18px 55px;
+      border-radius: 50px;
+      font-size: 1.35rem;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 12px 35px rgba(255, 87, 34, 0.55);
+      z-index: 2;
+      transition: all 0.4s;
+    }
+
+    .banner-btn:hover {
+      transform: translateY(-6px) scale(1.06);
+      box-shadow: 0 18px 40px rgba(255, 87, 34, 0.65);
+    }
+
+    @keyframes slowPanZoom {
+      0%   { background-position: 45% 40%; background-size: 112%; }
+      100% { background-position: 55% 60%; background-size: 120%; }
+    }
+
+    @keyframes gentleFloat {
+      0%   { background-position: 0 0, 60px 80px; }
+      100% { background-position: 120px 100px, -80px 160px; }
+    }
+
+    /* Product Grid */
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 1.8rem;
+      padding: 3rem 1.5rem;
+    }
+
+    .product-card {
+      background: white;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+      transition: all 0.4s ease;
+    }
+
+    .product-card:hover {
+      transform: translateY(-10px);
+      box-shadow: 0 15px 35px rgba(0,0,0,0.12);
+    }
+
+    .product-card img {
+      width: 100%;
+      height: 200px;
+      object-fit: contain;
+      background: #f8f8f8;
+      padding: 15px;
+      transition: all 0.4s;
+    }
+
+    .product-info {
+      padding: 1.2rem;
+      text-align: center;
+    }
+
+    .price {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 0.8rem 0;
+    }
+
+    .hidden { display: none; }
+
+    #cart { background: #f9f9f9; min-height: 80vh; }
+
+    .cart-container {
+      max-width: 900px;
+      margin: 2rem auto;
+      background: white;
+      border-radius: 20px;
+      padding: 2.5rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+    }
+
+    .cart-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fafafa;
+      padding: 1.4rem 1.8rem;
+      margin-bottom: 1rem;
+      border-radius: 16px;
+      border: 1px solid #eee;
+    }
+
+    .quantity-control {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: white;
+      padding: 6px 12px;
+      border-radius: 30px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .quantity-control button {
+      width: 32px;
+      height: 32px;
+      border: none;
+      background: var(--primary);
+      color: white;
+      border-radius: 50%;
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+
+    .modal, .qr-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 3000;
+    }
+
+    .modal-content, .qr-content {
+      background: white;
+      padding: 2.5rem;
+      border-radius: 20px;
+      text-align: center;
+      max-width: 420px;
+      width: 90%;
+    }
+
+    .google-btn {
+      background: #4285f4;
+      color: white;
+      border: none;
+      padding: 14px 30px;
+      font-size: 1.1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 20px auto;
+    }
+
+    footer {
+      background: var(--primary);
+      color: white;
+      text-align: center;
+      padding: 1.8rem;
+      margin-top: 3rem;
+    }
+
+    @media (max-width: 768px) {
+      .banner h1 { font-size: 3.1rem; }
+      .banner p { font-size: 1.25rem; }
+      .logo img { height: 58px; width: 58px; }
+      .product-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <nav class="navbar">
+      <div class="logo">
+        <img src="IMG/image-removebg-preview.png" alt="SAOMA Logo">
+      </div>
+      <div class="opening-hours">🕒 Open: 7:00 PM - 3:00 AM</div>
+      <ul class="nav-links">
+        <li><a href="#home" class="nav-item">Home</a></li>
+        <li><a href="#products" class="nav-item">Products</a></li>
+        <li><a href="#cart" id="cart-link">Cart (<span id="cart-count">0</span>)</a></li>
+        <li><button id="login-btn" class="btn">Login with Gmail</button></li>
+        <li id="user-info" class="hidden"></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Full Screen Banner -->
+    <section id="home" class="banner">
+      <div class="particles"></div>
+      <h1>Welcome to SAOMA Food & Drink</h1>
+      <p>Delicious snacks, refreshing drinks & tasty treats delivered fast!</p>
+      
+      <!-- Updated Order Now Button -->
+      <button onclick="goToProducts()" class="banner-btn">
+        Order Now →
+      </button>
+    </section>
+
+    <!-- Featured -->
+    <section id="featured">
+      <h2 style="text-align:center; margin: 4rem 0 1.5rem; font-size: 2.2rem;">Featured Items</h2>
+      <div class="product-grid" id="featured-grid"></div>
+    </section>
+
+    <!-- All Products -->
+    <section id="products">
+      <h2 style="text-align:center; margin: 4rem 0 1.5rem; font-size: 2.2rem;">All Products</h2>
+      <div class="product-grid" id="products-grid"></div>
+    </section>
+
+    <!-- Cart -->
+    <section id="cart" class="hidden">
+      <div class="cart-container">
+        <h2>Your Cart</h2>
+        <div id="cart-items"></div>
+        <div class="cart-total" style="font-size:1.5rem; text-align:right; margin:2rem 0;">
+          Total: ៛<span id="cart-total">0</span>
+        </div>
+        <div class="text-center">
+          <button id="checkout-btn" class="btn btn-large">Proceed to Checkout →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Checkout -->
+    <section id="checkout" class="hidden">
+      <div class="cart-container">
+        <h2>Checkout</h2>
+        <form id="order-form">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+            <div>
+              <label>Full Name <span style="color:red;">*</span></label>
+              <input type="text" id="name" required style="width:100%; padding:12px; margin:8px 0; border:1px solid #ddd; border-radius:8px;">
+            </div>
+            <div>
+              <label>Phone Number <span style="color:red;">*</span></label>
+              <input type="tel" id="phone" required style="width:100%; padding:12px; margin:8px 0; border:1px solid #ddd; border-radius:8px;">
+            </div>
+          </div>
+          <div>
+            <label>Order Note (optional)</label>
+            <textarea id="note" rows="3" placeholder="No ice, extra chili..." style="width:100%; padding:12px; border:1px solid #ddd; border-radius:8px;"></textarea>
+          </div>
+          <div class="text-center">
+            <button type="submit" class="btn btn-large">✅ Place Order & Pay with ABA QR</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- QR Modal -->
+    <div id="qr-modal" class="qr-modal">
+      <div class="qr-content">
+        <h2>Scan to Pay with ABA</h2>
+        <p id="qr-amount" style="font-size:1.5rem; font-weight:bold; color:#ff5722;"></p>
+        <img src="IMG/Qr.jpg" alt="ABA QR Code" style="width:100%; max-width:280px; border-radius:12px; margin:15px 0;">
+        <p style="margin:15px 0;">Open <strong>ABA Mobile App</strong> → Scan QR Code</p>
+        
+        <div style="margin:20px 0;">
+          <label>📸 Upload Payment Proof (Screenshot) <span style="color:red;">*</span></label>
+          <input type="file" id="payment-proof" accept="image/*" style="width:100%; padding:10px; margin-top:8px;">
+        </div>
+
+        <button id="confirm-payment-btn" class="btn" disabled>
+          ✅ I Have Paid - Send Proof to Admin
+        </button>
+        <button onclick="closeQRModal()" class="btn" style="background:#666; margin-top:10px;">Cancel</button>
+      </div>
+    </div>
+
+    <!-- Success -->
+    <section id="success" class="hidden">
+      <div class="cart-container success-message">
+        <h1>🎉 Order Placed Successfully!</h1>
+        <p>Thank you!<br>Your order has been sent to the admin with payment proof.</p>
+        <div id="success-details" style="text-align:left; margin:20px 0; background:#f9f9f9; padding:15px; border-radius:12px;"></div>
+        <button onclick="goHome()" class="btn">Back to Home</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    © 2026 SAOMA Food & Drink. Made with ❤️ in Kampong Thom.
+  </footer>
+
+  <!-- Login Modal -->
+  <div id="login-modal" class="modal">
+    <div class="modal-content">
+      <h2>Sign in with Gmail</h2>
+      <p>Fast & Secure</p>
+      <button onclick="signInWithGoogle()" class="google-btn">
+        <span style="font-size:1.5rem;">G</span> Continue with Google
+      </button>
+      <button onclick="closeLoginModal()" class="btn" style="background:#666;">Cancel</button>
+    </div>
+  </div>
+
+  <script>
+    // ==================== Firebase ====================
+    const firebaseConfig = {
+      apiKey: "AIzaSyCMyF3ow0w-KoXGNbgcG6ZsydPFENj8h0E",
+      authDomain: "soama-23d50.firebaseapp.com",
+      projectId: "soama-23d50",
+      storageBucket: "soama-23d50.firebasestorage.app",
+      messagingSenderId: "841769303753",
+      appId: "1:841769303753:web:c2b3389c3ac119c68f1718"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+
+    // ==================== Products (19 items) ====================
+    const products = [
+      { id: 1, name: "ប្រហិតឆឹង", price: 6150, image: "IMG/Brorhit.jpg" },
+      { id: 2, name: "សាច់គោបំពងល្ងរ", price: 6150, image: "IMG/coca-cola.png" },
+      { id: 3, name: "ភ្លាសាច់គោ", price: 8200, image: "IMG/angkor-beer.png" },
+      { id: 4, name: "សាច់គោឆាក្តៅ", price: 10250, image: "IMG/coconut-water.png" },
+      { id: 5, name: "គោងៀត", price: 7380, image: "IMG/sugarcane-juice.png" },
+      { id: 6, name: "ស្តេកសាច់គោ", price: 4920, image: "IMG/nom-ansom.png" },
+      { id: 7, name: "ឆ្អឹងជំនីគោអាំង", price: 4100, image: "IMG/num-krouk.png" },
+      { id: 8, name: "ឡាបសាច់គោ", price: 6150, image: "IMG/banana-chips.png" },
+      { id: 9, name: "ជើងមាន់បំពងខ្ទឹមស", price: 9020, image: "IMG/dried-mango.png" },
+      { id: 10, name: "ជើងមាន់ឆឹងម្ទេស", price: 8200, image: "IMG/iced-coffee.png" },
+      { id: 11, name: "ជើងមាន់ឆាក្តៅ", price: 7380, image: "IMG/taro-chips.png" },
+      { id: 12, name: "សរសៃកែងមាន់បំពងពិសេស", price: 6970, image: "IMG/red-bull.png" },
+      { id: 13, name: "នំបាញ់ចេក", price: 4100, image: "IMG/banana-cake.jpg" },
+      { id: 14, name: "ទឹកដូងស្រស់", price: 5000, image: "IMG/fresh-coconut.jpg" },
+      { id: 15, name: "សាច់មាន់អាំង", price: 8200, image: "IMG/grilled-chicken.jpg" },
+      { id: 16, name: "គុយទាវសាច់គោ", price: 10250, image: "IMG/beef-noodle.jpg" },
+      { id: 17, name: "នំអន្សម", price: 4500, image: "IMG/num-ansorm.jpg" },
+      { id: 18, name: "ទឹកក្រូចស្រស់", price: 4500, image: "IMG/orange-juice.jpg" },
+      { id: 19, name: "ប៊ីយ៉ែរ អង្គរ", price: 12300, image: "IMG/angkor-beer-can.jpg" }
+    ];
+
+    let cart = JSON.parse(localStorage.getItem("saomaCart")) || [];
+    let lastOrder = null;
+
+    // ==================== Cart Functions ====================
+    function saveCart() {
+      localStorage.setItem("saomaCart", JSON.stringify(cart));
+      updateCartCount();
+    }
+
+    function updateCartCount() {
+      const count = cart.reduce((sum, i) => sum + i.quantity, 0);
+      document.getElementById("cart-count").textContent = count;
+    }
+
+    function addToCart(id) {
+      const existing = cart.find(i => i.id === id);
+      if (existing) existing.quantity++;
+      else cart.push({ id, quantity: 1 });
+      saveCart();
+      const prod = products.find(p => p.id === id);
+      alert(prod.name + " added to cart!");
+    }
+
+    function changeQuantity(id, delta) {
+      const item = cart.find(i => i.id === id);
+      if (item) {
+        item.quantity = Math.max(1, item.quantity + delta);
+        saveCart();
+        renderCart();
+      }
+    }
+
+    function removeFromCart(id) {
+      cart = cart.filter(i => i.id !== id);
+      saveCart();
+      renderCart();
+    }
+
+    // ==================== Render Functions ====================
+    function createProductCard(p, container) {
+      const card = document.createElement("div");
+      card.className = "product-card";
+      card.innerHTML = `
+        <img src="${p.image}" alt="${p.name}" loading="lazy">
+        <div class="product-info">
+          <h3>${p.name}</h3>
+          <div class="price">៛${p.price.toLocaleString('en-US')}</div>
+          <button class="btn add-to-cart" data-id="${p.id}">Add to Cart</button>
+        </div>`;
+      container.appendChild(card);
+    }
+
+    function renderFeatured() {
+      const container = document.getElementById("featured-grid");
+      container.innerHTML = "";
+      products.slice(0, 4).forEach(p => createProductCard(p, container));
+    }
+
+    function renderProducts() {
+      const container = document.getElementById("products-grid");
+      container.innerHTML = "";
+      products.forEach(p => createProductCard(p, container));
+    }
+
+    function renderCart() {
+      const container = document.getElementById("cart-items");
+      container.innerHTML = "";
+
+      if (cart.length === 0) {
+        container.innerHTML = `<div style="text-align:center; padding:5rem 2rem; color:#777;">
+          <p>Your cart is empty 😕</p>
+          <button onclick="goHome()" class="btn" style="margin-top:2rem;">Browse Products</button>
+        </div>`;
+        document.getElementById("cart-total").textContent = "0";
+        return;
+      }
+
+      let total = 0;
+      cart.forEach(item => {
+        const prod = products.find(p => p.id === item.id);
+        if (!prod) return;
+        total += prod.price * item.quantity;
+
+        const div = document.createElement("div");
+        div.className = "cart-item";
+        div.innerHTML = `
+          <div>
+            <strong>${prod.name}</strong>
+            <div style="color:var(--primary); font-weight:600;">៛${prod.price.toLocaleString('en-US')} × ${item.quantity}</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:15px;">
+            <div class="quantity-control">
+              <button onclick="changeQuantity(${item.id}, -1)">−</button>
+              <span>${item.quantity}</span>
+              <button onclick="changeQuantity(${item.id}, 1)">+</button>
+            </div>
+            <button onclick="removeFromCart(${item.id})" style="background:#ff3b30; color:white; border:none; padding:8px 16px; border-radius:30px;">Remove</button>
+          </div>`;
+        container.appendChild(div);
+      });
+
+      document.getElementById("cart-total").textContent = total.toLocaleString('en-US');
+    }
+
+    function renderSuccess(order) {
+      let html = `<strong>Customer:</strong> ${order.name}<br>
+                  <strong>Phone:</strong> ${order.phone}<br>`;
+      if (order.note) html += `<strong>Note:</strong> ${order.note}<br><br>`;
+      
+      html += `<strong>Items:</strong><br>`;
+      order.cart.forEach(item => {
+        const p = products.find(pr => pr.id === item.id);
+        if (p) html += `• ${p.name} × ${item.quantity} = ៛${(p.price * item.quantity).toLocaleString('en-US')}<br>`;
+      });
+      
+      html += `<br><strong>Total:</strong> ៛${order.total.toLocaleString('en-US')}`;
+      document.getElementById("success-details").innerHTML = html;
+    }
+
+    // ==================== Navigation Functions ====================
+    function showPage(pageId) {
+      document.querySelectorAll("main > section").forEach(section => {
+        section.classList.add("hidden");
+      });
+      const target = document.getElementById(pageId);
+      if (target) target.classList.remove("hidden");
+
+      if (pageId === "cart") renderCart();
+    }
+
+    function goHome() {
+      showPage("home");
+      cart = [];
+      saveCart();
+    }
+
+    // NEW FUNCTION: Go to Products Page
+    function goToProducts() {
+      showPage("products");
+      // Optional: Smooth scroll to the top of the products section
+      setTimeout(() => {
+        document.getElementById("products").scrollIntoView({ 
+          behavior: "smooth",
+          block: "start"
+        });
+      }, 100);
+    }
+
+    function requireLogin(callback) {
+      if (auth.currentUser) callback();
+      else {
+        alert("Please login with Gmail first.");
+        document.getElementById("login-modal").style.display = "flex";
+      }
+    }
+
+    // ==================== Google Login ====================
+    function signInWithGoogle() {
+      const provider = new firebase.auth.GoogleAuthProvider();
+      auth.signInWithPopup(provider)
+        .then(() => closeLoginModal())
+        .catch(err => alert("Login failed: " + err.message));
+    }
+
+    function closeLoginModal() {
+      document.getElementById("login-modal").style.display = "none";
+    }
+
+    function updateUserUI(user) {
+      const loginBtn = document.getElementById("login-btn");
+      const userInfo = document.getElementById("user-info");
+      if (user) {
+        loginBtn.classList.add("hidden");
+        userInfo.classList.remove("hidden");
+        userInfo.innerHTML = `👤 ${user.displayName || user.email} 
+          <button onclick="auth.signOut()" style="background:rgba(255,255,255,0.15); color:white; border:1px solid rgba(255,255,255,0.3); padding:6px 14px; border-radius:25px;">Logout</button>`;
+      } else {
+        loginBtn.classList.remove("hidden");
+        userInfo.classList.add("hidden");
+      }
+    }
+
+    // ==================== Payment ====================
+    async function confirmPayment() {
+      const file = document.getElementById("payment-proof").files[0];
+      if (!file) return alert("Please upload payment proof first.");
+      if (!lastOrder) return alert("Order data missing.");
+
+      const BOT_TOKEN = "8156676939:AAE_1le6aneeHfbq__Ss4fb0HG3ejUiQIA4";
+      const CHAT_ID = "8375512408";
+
+      try {
+        const user = auth.currentUser;
+        const userLine = user ? `\n👤 Logged in: ${user.email}` : "";
+
+        const itemsText = lastOrder.cart.map(item => {
+          const p = products.find(pr => pr.id === item.id);
+          return `• ${p ? p.name : "Unknown"} × ${item.quantity} = ៛${(p.price * item.quantity).toLocaleString('en-US')}`;
+        }).join("\n");
+
+        const message = `🛒 <b>New SAOMA Order</b>${userLine}\n\nCustomer: ${lastOrder.name}\nPhone: ${lastOrder.phone}\n${lastOrder.note ? "Note: " + lastOrder.note + "\n" : ""}\n${itemsText}\n\n💰 Total: ៛${lastOrder.total.toLocaleString('en-US')}\n💳 Payment: ABA QR ✅`;
+
+        await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chat_id: CHAT_ID, text: message, parse_mode: "HTML" })
+        });
+
+        const formData = new FormData();
+        formData.append("chat_id", CHAT_ID);
+        formData.append("photo", file);
+        formData.append("caption", `Payment Proof - ${lastOrder.name} - ៛${lastOrder.total.toLocaleString('en-US')}`);
+
+        await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`, {
+          method: "POST",
+          body: formData
+        });
+
+        alert("✅ Order and payment proof sent successfully!");
+        closeQRModal();
+        cart = [];
+        saveCart();
+        showPage("success");
+        renderSuccess(lastOrder);
+
+      } catch (err) {
+        console.error(err);
+        alert("Failed to send. Please send the screenshot manually to admin.");
+      }
+    }
+
+    function closeQRModal() {
+      document.getElementById("qr-modal").style.display = "none";
+      document.getElementById("payment-proof").value = "";
+      document.getElementById("confirm-payment-btn").disabled = true;
+    }
+
+    // ==================== Initialize ====================
+    document.addEventListener("DOMContentLoaded", () => {
+      updateCartCount();
+      renderFeatured();
+      renderProducts();
+
+      document.addEventListener("click", e => {
+        if (e.target.classList.contains("add-to-cart")) {
+          addToCart(parseInt(e.target.dataset.id));
+        }
+      });
+
+      document.querySelectorAll(".nav-item").forEach(link => {
+        link.addEventListener("click", e => {
+          e.preventDefault();
+          showPage(link.getAttribute("href").substring(1));
+        });
+      });
+
+      document.getElementById("cart-link").addEventListener("click", e => {
+        e.preventDefault();
+        requireLogin(() => showPage("cart"));
+      });
+
+      document.getElementById("checkout-btn").addEventListener("click", () => {
+        if (cart.length === 0) return alert("Your cart is empty!");
+        requireLogin(() => showPage("checkout"));
+      });
+
+      document.getElementById("order-form").addEventListener("submit", e => {
+        e.preventDefault();
+        requireLogin(() => {
+          const name = document.getElementById("name").value.trim();
+          const phone = document.getElementById("phone").value.trim();
+          const note = document.getElementById("note").value.trim();
+
+          if (!name || !phone) return alert("Name and phone are required.");
+
+          const total = cart.reduce((sum, item) => {
+            const p = products.find(pr => pr.id === item.id);
+            return sum + (p ? p.price * item.quantity : 0);
+          }, 0);
+
+          lastOrder = { name, phone, note, cart: JSON.parse(JSON.stringify(cart)), total };
+
+          document.getElementById("qr-amount").innerHTML = `Total: ៛${total.toLocaleString('en-US')}`;
+          document.getElementById("qr-modal").style.display = "flex";
+        });
+      });
+
+      document.getElementById("payment-proof").addEventListener("change", () => {
+        document.getElementById("confirm-payment-btn").disabled = false;
+      });
+
+      document.getElementById("confirm-payment-btn").addEventListener("click", confirmPayment);
+
+      document.getElementById("login-btn").addEventListener("click", () => {
+        document.getElementById("login-modal").style.display = "flex";
+      });
+
+      auth.onAuthStateChanged(updateUserUI);
+    });
+  </script>
+</body>
+</html>
